@@ -42,7 +42,7 @@ Member sessions last up to 30 days. Sign out from **Settings**. Tabs in a browse
 
 ## Member data and recovery
 
-Devices signed into the same account share recipes, translations, photos, groceries, favorites and pantry items. Visible tabs check for changes about every 12 seconds. To refresh immediately, pull down at the top of the page and release. An open editor delays incoming changes. If a save is pending, keep that tab open. Unsynced changes are kept separately by account in the tab's session storage. If the session expires, reload the same tab and sign back into the original account.
+Devices signed into the same account share recipes, translations, photos, groceries, favorites and pantry items. Visible tabs check for changes about every 12 seconds. On phones and tablets, pull down at the top of the page and release to refresh immediately. An open editor delays incoming changes. If a save is pending, keep that tab open. Unsynced changes are kept separately by account in the tab's session storage. If the session expires, reload the same tab and sign back into the original account.
 
 Each cookbook has a 4,000,000-byte limit before photos. The browser also needs enough session storage for the previous and pending snapshots. A file lock, revision check and atomic rename protect writes. Compatible edits merge. Conflicting recipe edits can leave a second copy with “(2)” in its name. Review both before deleting one. Photos are separate JPEGs. Older photos remain on the server for recovery after a recipe is removed. Review disk usage and backup retention as the collection grows.
 

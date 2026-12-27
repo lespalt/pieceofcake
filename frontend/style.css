@@ -81,8 +81,6 @@ svg {
   white-space: nowrap;
 }
 .brand button { min-height: 44px; font: inherit; letter-spacing: inherit; border-radius: 8px; }
-#show-stats { display: grid; place-items: center; min-width: 44px; }
-#show-stats:hover { background: var(--tint); }
 #account-bar { border-top: 1px solid var(--line); padding-top: 14px; gap: 10px; flex-wrap: wrap; }
 #account-name { font-weight: 600; overflow-wrap: anywhere; }
 #settings { overflow: auto; }

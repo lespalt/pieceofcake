@@ -45,9 +45,9 @@ When adding an inference task, register its request template in the [provider](b
 
 ## Using the app
 
-At the top of a cookbook page, pull down until you see **Release to refresh**, then let go. With a mouse, drag down from an empty area of the header. This checks for changes from other devices on your account while keeping your place and serving adjustments. The hosted app also checks automatically every 12 seconds while visible. The standalone version checks this browser's saved data.
+On a phone or tablet, pull down at the top of a cookbook page until you see **Release to refresh**, then let go. This checks for changes from other devices on your account while keeping your place and serving adjustments. On all devices, the hosted app also checks automatically every 12 seconds while visible. The standalone version checks this browser's saved data.
 
-Select the **Piece of Cake** title to reload the current page. Only the admin can select the **cake icon** for site statistics. Choose today or the last 7, 30 or 90 UTC days. Expand **Daily breakdown** to see individual dates. The AI quota always shows today's usage. Select the refresh icon for new totals.
+Select the **Piece of Cake** title to reload the current page. To view site statistics, sign in as admin and open **Administration → Stats**. Choose today or the last 7, 30 or 90 UTC days. Expand **Daily breakdown** to see individual dates. The AI quota always shows today's usage. Select the refresh icon for new totals.
 
 A visit begins on the first page view in a browser or after 30 minutes between views. Reloads and in-app navigation count as views. Opening the dashboard, syncing the kitchen and changing filters do not add views. These totals count visits across browsers and devices, so one person can have multiple visits.
 

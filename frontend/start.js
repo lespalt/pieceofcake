@@ -27,7 +27,6 @@ async function start() {
     if (!locked) setupAdmin()
   } else {
     document.querySelector('#admin-panel').remove()
-    document.querySelector('#show-stats').remove()
     await import('./app.js')
   }
   document.body.hidden = false

@@ -1,4 +1,4 @@
-// Recognizes touch and mouse pulls at the top of the page and shows refresh progress.
+// Handles pull-to-refresh on touch-first devices and shows progress in the cookbook.
 import { t } from './i18n.js'
 
 const threshold = 80
@@ -16,10 +16,11 @@ const messages = {
 // starts at the top and moves down, leaving regular scrolling and zoom alone.
 export function setupPullRefresh(refresh, win = window) {
   const doc = win.document
+  const touch = win.matchMedia('(pointer: coarse)')
   const badge = doc.querySelector('#pull-refresh')
   const label = badge.querySelector('span')
   const symbol = badge.querySelector('use')
-  let drag, loading = false, dismiss
+  let drag, loading = false, dismiss, listeners
 
   function show(state, icon = 'chevron') {
     if (badge.dataset.state === state) return
@@ -37,6 +38,7 @@ export function setupPullRefresh(refresh, win = window) {
     let result
     try { result = await refresh() } catch { result = 'failed' }
     loading = false
+    if (!touch.matches) return
     const success = result === 'updated' || result === 'current'
     if (success) show(result, 'tick')
     else show(result === 'deferred' ? 'deferred' : 'failed', 'cross')
@@ -56,27 +58,20 @@ export function setupPullRefresh(refresh, win = window) {
   }
 
   function start(event) {
-    if (event.touches && event.touches.length !== 1) return stop()
+    if (event.touches.length !== 1) return stop()
     if (drag || loading || event.defaultPrevented || !atTop()) return
     const target = event.target
     if (!target.closest || target.closest('input, textarea, select, [contenteditable], dialog')) return
-    // On desktop, limit mouse drags to page backgrounds so text selection,
-    // links and dragging photos keep their usual behavior.
-    if (!event.touches) {
-      if (event.button !== 0 || !target.matches('html, body, main, main > section, .masthead, .bar, nav, .overview, .cards')) return
-      // Suppress text selection as the pointer crosses navigation labels.
-      event.preventDefault()
-    }
-    const point = event.touches?.[0] ?? event
-    drag = { x: point.clientX, y: point.clientY, touch: !!event.touches }
+    const point = event.touches[0]
+    drag = { x: point.clientX, y: point.clientY }
     // Install a blocking listener only while a pull is possible.
-    if (drag.touch) doc.addEventListener('touchmove', move, { passive: false })
+    doc.addEventListener('touchmove', move, { passive: false })
   }
 
   function move(event) {
-    if (!drag || drag.touch !== !!event.touches) return
-    if (drag.touch ? event.touches.length !== 1 : !(event.buttons & 1)) return stop()
-    const point = event.touches?.[0] ?? event
+    if (!drag) return
+    if (event.touches.length !== 1) return stop()
+    const point = event.touches[0]
     const dy = point.clientY - drag.y
     const dx = Math.abs(point.clientX - drag.x)
     if (!drag.active && dy === 0 && dx === 0) return
@@ -91,21 +86,28 @@ export function setupPullRefresh(refresh, win = window) {
   }
 
   function end(event) {
-    if (!drag || drag.touch !== !!event.touches) return
+    if (!drag) return
     if (drag.active && event.cancelable) event.preventDefault()
-    const ready = drag.ready && !event.touches?.length && atTop()
+    const ready = drag.ready && !event.touches.length && atTop()
     stop()
     if (ready) void run()
   }
 
-  doc.documentElement.classList.add('pull-enabled')
-  doc.addEventListener('touchstart', start, { passive: true })
-  doc.addEventListener('touchend', end, { passive: false })
-  doc.addEventListener('touchcancel', stop)
-  doc.addEventListener('mousedown', start)
-  doc.addEventListener('mousemove', move)
-  doc.addEventListener('mouseup', end)
-  doc.addEventListener('visibilitychange', stop)
-  win.addEventListener('blur', stop)
-  win.addEventListener('hashchange', stop)
+  // Follow the primary input when a tablet switches between touch and desktop mode.
+  function configure() {
+    listeners?.abort()
+    stop()
+    doc.documentElement.classList.toggle('pull-enabled', touch.matches)
+    if (!touch.matches) return show()
+    listeners = new AbortController()
+    const { signal } = listeners
+    doc.addEventListener('touchstart', start, { passive: true, signal })
+    doc.addEventListener('touchend', end, { passive: false, signal })
+    doc.addEventListener('touchcancel', stop, { signal })
+    doc.addEventListener('visibilitychange', stop, { signal })
+    win.addEventListener('blur', stop, { signal })
+    win.addEventListener('hashchange', stop, { signal })
+  }
+  configure()
+  touch.addEventListener('change', configure)
 }

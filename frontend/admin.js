@@ -446,7 +446,7 @@ export function setupAdmin() {
   const logout = document.querySelector('#sign-out')
   document.body.classList.add('administrator')
   document.querySelector('main').replaceChildren(root)
-  document.querySelectorAll('nav, dialog, #notice, #pull-refresh, #cake-mark, #storage-warning, #sync-status').forEach(el => el.remove())
+  document.querySelectorAll('nav, dialog, #notice, #pull-refresh, #storage-warning, #sync-status').forEach(el => el.remove())
   document.querySelector('#reload-site').onclick = () => location.reload()
   const heading = node('header', '', 'row')
   heading.append(logout)
@@ -516,9 +516,6 @@ export function setupAdmin() {
     }[key]
     if (next) { event.preventDefault(); next.focus(); next.click() }
   }
-  const cake = document.querySelector('#show-stats')
-  cake.hidden = false
-  cake.onclick = () => tabs.firstElementChild.click()
   root.hidden = false
   const active = views.findIndex(([key]) => location.hash === '#' + key)
   tabs.children[Math.max(0, active)].click()

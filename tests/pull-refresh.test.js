@@ -1,29 +1,44 @@
-// Tests touch and mouse refresh gestures, cancellation and localized feedback.
+// Tests mobile pull-to-refresh, desktop input, gesture cancellation and localized feedback.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { setPreferences } from '../frontend/i18n.js'
 import { setupPullRefresh } from '../frontend/pull-refresh.js'
 
-function page(refresh) {
+function page(refresh, coarse = true) {
   const events = new Map()
+  const classes = new Set()
+  const pointer = Object.assign(new EventTarget(), { matches: coarse })
+  function setCoarse(matches) {
+    pointer.matches = matches
+    pointer.dispatchEvent(Object.assign(new Event('change'), { matches }))
+  }
   const label = {}
   const badge = {
     dataset: {}, style: { setProperty() {}, removeProperty() {} },
     querySelector: name => name === 'span' ? label : { setAttribute() {} }
   }
   const doc = {
-    documentElement: { classList: { add() {} } },
+    documentElement: { classList: {
+      toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name)
+    } },
     querySelector: selector => selector === '#pull-refresh' ? badge : doc.dialog,
-    addEventListener: (type, handler) => events.set(type, handler),
+    addEventListener(type, handler, { signal } = {}) {
+      events.set(type, handler)
+      signal?.addEventListener('abort', () => events.delete(type), { once: true })
+    },
     removeEventListener: type => events.delete(type)
   }
   const win = {
     document: doc, scrollY: 0, visualViewport: { scale: 1 },
+    matchMedia(query) {
+      assert.equal(query, '(pointer: coarse)')
+      return pointer
+    },
     addEventListener: doc.addEventListener,
     setTimeout: fn => { win.dismiss = fn }, clearTimeout() {}
   }
   setupPullRefresh(refresh, win)
-  const target = { closest: () => null, matches: () => true }
+  const target = { closest: () => null }
   function fire(type, props = {}) {
     const event = { target, cancelable: true, preventDefault() { this.defaultPrevented = true }, ...props }
     events.get(type)?.(event)
@@ -34,7 +49,7 @@ function page(refresh) {
   const move = (y, x) => fire('touchmove', { touches: [point(y, x)] })
   const end = () => fire('touchend', { touches: [] })
   function pull(props) { start(props); move(100); end() }
-  return { win, doc, events, label, start, move, end, fire, pull, point }
+  return { win, doc, events, classes, setCoarse, label, start, move, end, fire, pull, point }
 }
 
 test('pulling at the top refreshes once on release and displays the actual result', async () => {
@@ -104,19 +119,41 @@ test('a short, reversed or interrupted pull cancels the refresh', () => {
   assert.equal(calls, 0)
 })
 
-test('mouse drags only refresh from page backgrounds', async () => {
+test('mouse drags never trigger a refresh or suppress default behavior', () => {
+  let calls = 0
+  for (const coarse of [false, true]) {
+    const p = page(() => { calls++ }, coarse)
+    assert.equal(p.fire('mousedown', { ...p.point(20), button: 0 }), false)
+    assert.equal(p.fire('mousemove', { ...p.point(150), buttons: 1 }), false)
+    assert.equal(p.fire('mouseup'), false)
+  }
+  assert.equal(calls, 0)
+})
+
+test('a fine primary pointer leaves desktop overscroll and touch input alone', () => {
+  let calls = 0
+  const p = page(() => { calls++ }, false)
+  assert.equal(p.classes.has('pull-enabled'), false)
+  p.start()
+  assert.equal(p.move(120), false)
+  assert.equal(p.end(), false)
+  assert.equal(calls, 0)
+})
+
+test('switching to a fine pointer cancels the pull until touch becomes primary again', async () => {
   let calls = 0
   const p = page(() => { calls++; return 'current' })
-  function drag(props) {
-    const claimed = p.fire('mousedown', { ...p.point(20), button: 0, ...props })
-    p.fire('mousemove', { ...p.point(150), buttons: 1 })
-    p.fire('mouseup')
-    return claimed
-  }
-  assert.equal(drag({ target: { closest: () => null, matches: () => false } }), false)
-  assert.equal(drag({ button: 2 }), false)
+  assert.equal(p.classes.has('pull-enabled'), true)
+  p.start()
+  p.move(100)
+  p.setCoarse(false)
+  assert.equal(p.classes.has('pull-enabled'), false)
+  assert.equal(p.events.has('touchmove'), false)
+  p.end()
+  p.pull()
   assert.equal(calls, 0)
-  assert.equal(drag(), true)
+  p.setCoarse(true)
+  p.pull()
   await Promise.resolve()
   assert.equal(calls, 1)
   assert.equal(p.label.textContent, 'Up to date')
