@@ -1,0 +1,41 @@
+/* Highlights ingredients for the selected diagram step and styles its accessible summary. */
+#diagram {
+  --orange-bg: #ffe2c2;
+  --orange-text: #863500;
+  --orange-rule: #c75805;
+}
+.dark #diagram {
+  --orange-bg: #553018;
+  --orange-text: #ffbf83;
+  --orange-rule: #ff9a42;
+}
+
+.recipe-matrix th.matrix-highlight,
+#diagram .diagram-selected {
+  color: var(--orange-text);
+  background: var(--orange-bg);
+  box-shadow: inset 4px 0 var(--orange-rule);
+}
+.recipe-matrix .matrix-highlight .ingredient-amount { color: inherit; }
+.recipe-matrix .matrix-highlight .ingredient-name { font-weight: 700; }
+
+/* The live step detail also names its ingredients when the table scrolls
+   horizontally. The selection never needs to move the chart itself. */
+#diagram .diagram-selected {
+  display: block;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: .92em;
+  font-weight: 600;
+}
+#diagram-detail:not(.diagram-overflow) .diagram-selected {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (forced-colors: active) {
+  .recipe-matrix th.matrix-highlight { outline: 3px solid Highlight; outline-offset: -3px; }
+}

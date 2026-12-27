@@ -1,0 +1,5 @@
+# Routes Apache requests for the cookbook through the public PHP entry point.
+DirectoryIndex index.php
+RewriteEngine On
+RewriteRule ^index\.php$ - [END]
+RewriteRule ^ index.php [END]

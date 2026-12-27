@@ -1,0 +1,31 @@
+{
+  "name": "piece-of-cake",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hosting:setup": "node deploy/run.mjs setup",
+    "hosting:inspect": "node deploy/run.mjs inspect",
+    "hosting:ai": "node deploy/run.mjs enable-ai",
+    "hosting:verify": "node deploy/run.mjs verify",
+    "admin:copy": "node deploy/run.mjs admin-password",
+    "accounts:backup": "node deploy/run.mjs backup",
+    "deploy": "node deploy/run.mjs deploy",
+    "rollback": "node deploy/run.mjs rollback",
+    "test": "node --test",
+    "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "vite build",
+    "build:hosted": "vite build --mode hosted",
+    "preview": "vite preview --host 127.0.0.1",
+    "preview:hosted": "npm run build:hosted && node tests/helpers/hosted-server.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource-variable/fraunces": "^6.0.1",
+    "franc-min": "^6.2.0",
+    "ipaddr.js": "^2.5.0",
+    "parse5": "^8.1.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

@@ -1,0 +1,5 @@
+# Keep text files on LF so hosted release IDs stay consistent across platforms.
+* text=auto eol=lf
+
+# Preserve the original bytes of third-party license notices.
+frontend/public/licenses/* -text

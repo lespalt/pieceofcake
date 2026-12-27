@@ -1,0 +1,44 @@
+# Keeps generated files, local credentials and private cookbook data out of Git.
+
+# npm dependencies, both Vite builds and local test output
+node_modules/
+/dist/
+.vite/
+.vite-*/
+/coverage/
+*.log
+
+# Local and mode-specific settings, including the OpenAI API key
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+
+# Hosting credentials and local copies of deployment files
+.hosting/
+/hosting/
+/sftp
+/sftp.pub
+/known_hosts
+target.json
+admin-password.txt
+household-password.txt
+pieceofcake-public.txt
+*.key
+*.pem
+*.ppk
+
+# Private server data and downloaded account backups
+pieceofcake-private/
+/backups/
+/admin.json
+/access.json
+/members.json
+/kitchen.json
+/previous.json
+
+# Desktop metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

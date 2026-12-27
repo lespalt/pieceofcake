@@ -1,0 +1,14 @@
+{
+  "name": "Piece of Cake",
+  "short_name": "Piece of Cake",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffcf7",
+  "theme_color": "#fffcf7",
+  "icons": [
+    { "src": "./app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./app-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

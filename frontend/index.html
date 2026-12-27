@@ -1,0 +1,388 @@
+<!doctype html>
+<!-- Defines the cookbook, shopping lists, admin panel and dialogs and loads the application. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Piece of Cake</title>
+    <meta name="apple-mobile-web-app-title" content="Piece of Cake">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="./assets/cake.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./diagram-highlight.css">
+    <link rel="stylesheet" href="./statistics.css">
+    <link rel="stylesheet" href="./admin.css">
+    <script type="module" src="./start.js"></script>
+  </head>
+  <body hidden>
+    <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4.1 5.7 3.8 2 4.6v14.2c3.7-.8 7-.5 10 1.4 3-1.9 6.3-2.2 10-1.4V4.6C18.3 3.8 15 4.1 12 6Zm0 0v14"/></symbol>
+      <symbol id="basket" viewBox="0 0 24 24"><path d="m6 9 4-6m8 6-4-6M2 9h20l-2 10a2 2 0 0 1-2 1.5H6A2 2 0 0 1 4 19L2 9Zm7 4 .5 4m5.5-4-.5 4"/></symbol>
+      <symbol id="leaf" viewBox="0 0 24 24"><path d="M6 18C.5 9 8 4 21 3c0 11-2 19-15 15Zm-3 3L15 10"/></symbol>
+      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+      <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></symbol>
+      <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8 8 0 1 0-2 6"/></symbol>
+      <symbol id="gear" viewBox="0 0 24 24">
+        <path d="M10.4 2h3.2l.5 2.3 1.9.8 2-1.3L20.2 6l-1.3 2 .8 1.9 2.3.5v3.2l-2.3.5-.8 1.9 1.3 2-2.2 2.2-2-1.3-1.9.8-.5 2.3h-3.2l-.5-2.3-1.9-.8-2 1.3L3.8 18l1.3-2-.8-1.9-2.3-.5v-3.2l2.3-.5.8-1.9-1.3-2L6 3.8l2 1.3 1.9-.8Z"/>
+        <circle cx="12" cy="12" r="3.3"/>
+      </symbol>
+      <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-5.3 5.8-5.3 13.2 0 19 5.3-5.8 5.3-13.2 0-19Z"/></symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+      <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3q1 0 1 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+      <symbol id="edit" viewBox="0 0 24 24"><path d="M4 15 16 3q1-1 2 0l3 3q1 1 0 2L9 20l-6 1Zm10-10 5 5"/></symbol>
+      <symbol id="swap" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+      <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+      <symbol id="star" viewBox="0 0 24 24"><path d="m12 2.7 2.9 6 6.6.9-4.8 4.7 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5-4.8-4.7 6.6-.9Z"/></symbol>
+      <symbol id="jar" viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="4" rx="1.5"/><path d="M7 6.5v2L5.5 10a3 3 0 0 0-1 2.2V19A2.5 2.5 0 0 0 7 21.5h10a2.5 2.5 0 0 0 2.5-2.5v-6.8a3 3 0 0 0-1-2.2L17 8.5v-2M9 14h6m-5 3h4"/></symbol>
+      <symbol id="paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M8 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 12h8m-8 4h5"/></symbol>
+      <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4c1.4 6.7 2.3 7.6 9 9-6.7 1.4-7.6 2.3-9 9-1.4-6.7-2.3-7.6-9-9 6.7-1.4 7.6-2.3 9-9ZM19 2v6m-3-3h6"/></symbol>
+    </svg>
+
+    <header class="masthead">
+      <div class="bar">
+        <div class="brand">
+          <img id="cake-mark" src="./assets/cake.svg" alt="" width="44" height="42">
+          <button type="button" id="show-stats" hidden aria-controls="statistics"
+            title="Site statistics" data-fr-title="Statistiques du site" data-de-title="Nutzungsstatistik"
+            aria-label="Site statistics" data-fr-aria-label="Statistiques du site" data-de-aria-label="Nutzungsstatistik">
+            <img src="./assets/cake.svg" alt="" width="44" height="42">
+          </button>
+          <button type="button" id="reload-site" title="Reload site" data-fr-title="Recharger le site" data-de-title="Seite neu laden"
+            aria-label="Piece of Cake · Reload site" data-fr-aria-label="Piece of Cake · Recharger le site" data-de-aria-label="Piece of Cake · Seite neu laden">Piece of Cake</button>
+        </div>
+        <nav aria-label="Main" data-fr-aria-label="Navigation principale">
+          <a href="#recipes" aria-current="page" data-fr="Recettes"><svg aria-hidden="true"><use href="#book"/></svg>Recipes</a>
+          <a href="#groceries" data-fr="Épicerie"><svg aria-hidden="true"><use href="#basket"/></svg>Grocery list</a>
+          <a href="#ingredients" data-fr="Ingrédients"><svg aria-hidden="true"><use href="#leaf"/></svg>Ingredients</a>
+          <a href="#favorites" data-fr="Favoris" data-de="Favoriten"><svg aria-hidden="true"><use href="#star"/></svg>Favorites</a>
+          <a href="#pantry" data-fr="Garde-manger" data-de="Vorrat"><svg aria-hidden="true"><use href="#jar"/></svg>Pantry</a>
+        </nav>
+        <div class="utilities">
+          <button id="preferences" class="icon-button" type="button" aria-haspopup="dialog" aria-controls="settings"
+            aria-label="Settings" data-fr-aria-label="Paramètres" data-de-aria-label="Einstellungen"
+            title="Settings" data-fr-title="Paramètres" data-de-title="Einstellungen">
+            <svg aria-hidden="true"><use href="#gear"/></svg>
+          </button>
+          <button id="theme" class="icon-button" aria-label="Dark mode" data-fr-aria-label="Mode sombre" aria-pressed="false">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14a9 9 0 0 1-10.8-10.8A9 9 0 1 0 20.7 14Z"/></svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <p id="storage-warning" role="alert"></p>
+    <p id="sync-status" class="hint" role="status" hidden></p>
+    <div id="pull-refresh" role="status" aria-atomic="true">
+      <svg aria-hidden="true"><use href="#chevron"/></svg><span></span>
+    </div>
+    <main>
+      <section id="recipes" class="empty" aria-labelledby="recipes-title">
+        <header class="overview">
+          <img class="art" src="./assets/cookbook.webp" width="960" height="582" alt="">
+          <h1 id="recipes-title" data-fr="Votre livre de recettes est vide">Your cookbook is empty</h1>
+          <p data-fr="Gardez toutes vos recettes préférées au même endroit.">Keep all your favorite recipes in one place.</p>
+          <button class="primary add"><svg aria-hidden="true"><use href="#plus"/></svg><span data-fr="Ajouter votre première recette">Add your first recipe</span></button>
+        </header>
+        <div class="cards"></div>
+      </section>
+
+      <section id="groceries" class="empty" aria-labelledby="groceries-title" hidden>
+        <header class="overview">
+          <img class="art" src="./assets/basket.webp" width="864" height="551" loading="lazy" alt="">
+          <h1 id="groceries-title" data-fr="Votre liste d’épicerie est vide">Your grocery list is empty</h1>
+          <p data-fr="Ajoutez des articles ici ou choisissez une recette pour ajouter ses ingrédients.">Add items here or make a recipe to bring in its ingredients.</p>
+          <button class="primary add" data-fr="Ajouter un article"><svg aria-hidden="true"><use href="#plus"/></svg>Add item</button>
+        </header>
+        <div id="stores" aria-label="Favorite stores" data-fr-aria-label="Magasins préférés"></div>
+        <div class="list-tools row">
+          <button class="unit-button secondary"></button>
+          <span id="progress"></span>
+          <button id="clear" class="text-button" data-fr="Retirer les articles cochés">Clear checked</button>
+        </div>
+        <div id="aisles"></div>
+      </section>
+
+      <section id="saved-items" aria-labelledby="collection-title" hidden>
+        <h1 id="collection-title"></h1>
+        <p class="intro" id="collection-intro"></p>
+        <form id="collection-add">
+          <input name="line" required maxlength="250" autocomplete="off" aria-label="Item name" data-fr-aria-label="Nom de l’article" data-de-aria-label="Artikelname">
+          <button type="submit" class="primary"><svg aria-hidden="true"><use href="#plus"/></svg><span data-fr="Ajouter" data-de="Hinzufügen">Add</span></button>
+        </form>
+        <div id="collection-empty">
+          <svg aria-hidden="true"><use href="#star"/></svg>
+          <h2></h2>
+          <p class="hint"></p>
+          <a href="#ingredients" class="text-button" data-fr="Parcourir les ingrédients" data-de="Zutaten durchsuchen">Browse ingredients</a>
+        </div>
+        <ul id="collection-list"></ul>
+      </section>
+
+      <section id="ingredients" aria-labelledby="guide-title" hidden>
+        <h1 id="guide-title" data-fr="Guide des ingrédients">Ingredient guide</h1>
+        <p class="intro" data-fr="Trouvez le nom des ingrédients au Canada et en Allemagne et voyez par quoi les remplacer.">Find local names and substitutes for groceries in Canada and Germany.</p>
+        <div class="filters">
+          <label class="search"><svg aria-hidden="true"><use href="#search"/></svg>
+            <input id="query" type="search" placeholder="French, English or German" data-fr-placeholder="Français, anglais ou allemand" aria-label="Search in French, English or German" data-fr-aria-label="Chercher en français, anglais ou allemand">
+          </label>
+          <select id="aisle-filter" aria-label="Filter by aisle" data-fr-aria-label="Filtrer par allée"><option value="" data-fr="Toutes les allées">All aisles</option></select>
+        </div>
+        <div id="results"></div>
+      </section>
+
+      <section id="detail" aria-labelledby="recipe-title" hidden>
+        <div class="row detail-links">
+          <a class="quiet" href="#recipes" data-fr="Recettes"><svg aria-hidden="true"><use href="#back"/></svg>Recipes</a>
+          <button id="edit-recipe" class="text-button" data-fr="Modifier la recette"><svg aria-hidden="true"><use href="#edit"/></svg>Edit recipe</button>
+        </div>
+        <header class="recipe-header">
+          <div class="cover" hidden></div>
+          <div>
+            <h1 id="recipe-title"></h1>
+            <p id="recipe-facts" class="hint" hidden></p>
+            <div id="serving-controls" hidden>
+              <button id="set-servings" class="secondary" data-fr="Ajuster les portions" data-de="Portionen anpassen">Scale recipe</button>
+              <div id="serving-adjuster" hidden>
+                <label for="servings" data-fr="Portions" data-de="Portionen">Servings</label>
+                <div class="stepper">
+                  <button class="icon-button" id="decrease-servings" aria-label="Decrease servings" data-fr-aria-label="Réduire les portions" data-de-aria-label="Weniger Portionen"><svg aria-hidden="true"><use href="#minus"/></svg></button>
+                  <input id="servings" type="number" inputmode="numeric" min="1" max="9999" required>
+                  <button class="icon-button" id="increase-servings" aria-label="Increase servings" data-fr-aria-label="Augmenter les portions" data-de-aria-label="Mehr Portionen"><svg aria-hidden="true"><use href="#plus"/></svg></button>
+                </div>
+                <button id="reset-servings" class="text-button" hidden></button>
+              </div>
+              <p id="serving-note" class="hint" hidden data-fr="Vérifiez les quantités indiquées dans les étapes. Les durées et les températures restent les mêmes." data-de="Prüfe die Mengen in den Schritten. Zeiten und Temperaturen bleiben gleich.">Double-check quantities in the steps. Times and temperatures stay the same.</p>
+            </div>
+            <p id="language-note" role="status" hidden></p>
+            <a id="source-link" class="text-button" target="_blank" rel="noopener noreferrer" data-fr="Recette originale ↗" hidden>Original recipe ↗</a>
+            <div id="cover-tools" hidden>
+              <button type="button" class="text-button" id="create-cover"><svg aria-hidden="true"><use href="#spark"/></svg><span></span></button>
+              <small role="status"></small>
+            </div>
+            <button id="make" class="primary" data-fr="Préparer cette recette"><svg aria-hidden="true"><use href="#basket"/></svg>Make this recipe</button>
+            <p id="make-hint" data-fr="Les ingrédients seront ajoutés à votre liste d’épicerie.">Adds the ingredients to your grocery list.</p>
+          </div>
+        </header>
+        <section id="diagram" aria-labelledby="diagram-title" hidden>
+          <div class="row diagram-heading">
+            <h2 id="diagram-title" data-fr="Schéma de la recette" data-de="Rezeptübersicht">Recipe diagram</h2>
+            <div class="diagram-arrows" hidden>
+              <button type="button" class="icon-button" aria-label="Scroll diagram left" data-fr-aria-label="Défiler vers la gauche" data-de-aria-label="Nach links scrollen"><svg aria-hidden="true"><use href="#back"/></svg></button>
+              <button type="button" class="icon-button" aria-label="Scroll diagram right" data-fr-aria-label="Défiler vers la droite" data-de-aria-label="Nach rechts scrollen"><svg aria-hidden="true"><use href="#back"/></svg></button>
+            </div>
+            <button type="button" class="unit-button secondary"></button>
+          </div>
+          <div id="diagram-scroll" tabindex="0" role="region" aria-labelledby="diagram-title">
+            <div id="diagram-chart"></div>
+          </div>
+          <p id="diagram-detail" aria-live="polite"></p>
+        </section>
+        <div class="recipe-body">
+          <div class="ingredient-panel">
+            <div class="row"><h2 data-fr="Ingrédients">Ingredients</h2><button class="unit-button secondary"></button></div>
+            <ul id="recipe-lines"></ul>
+          </div>
+          <div class="method">
+            <div class="row">
+              <h2 data-fr="Préparation">Instructions</h2>
+            </div>
+            <ol id="method"></ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <form id="logout" action="./logout" method="post" hidden></form>
+    <section id="admin-panel" hidden aria-labelledby="admin-title">
+    <div id="statistics" class="admin-view">
+      <header class="row">
+        <h2 id="stats-title" data-fr="Statistiques du site" data-de="Nutzungsstatistik">Site statistics</h2>
+        <button type="button" id="refresh-stats" class="icon-button" title="Refresh" data-fr-title="Actualiser" data-de-title="Aktualisieren"
+          aria-label="Refresh" data-fr-aria-label="Actualiser" data-de-aria-label="Aktualisieren">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M5 8a8 8 0 0 1 15 3M4 13a8 8 0 0 0 15 3"/></svg>
+        </button>
+      </header>
+      <div class="stats-body">
+        <p id="stats-message" role="status"></p>
+        <div id="stats-range" role="group" aria-label="Date range" data-fr-aria-label="Période" data-de-aria-label="Zeitraum" hidden>
+          <button type="button" value="1" data-fr="Aujourd’hui" data-de="Heute">Today</button>
+          <button type="button" value="7" data-fr="7 jours" data-de="7 Tage">7 days</button>
+          <button type="button" value="30" data-fr="30 jours" data-de="30 Tage">30 days</button>
+          <button type="button" value="90" data-fr="90 jours" data-de="90 Tage">90 days</button>
+        </div>
+        <div id="stats-content"></div>
+      </div>
+    </div>
+    </section>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <form>
+        <header><h2 id="settings-title" data-fr="Paramètres" data-de="Einstellungen">Settings</h2><button class="close icon-button" type="button" aria-label="Close" data-fr-aria-label="Fermer"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <fieldset>
+          <legend data-fr="Pays pour l’épicerie" data-de="Einkaufsland">Shopping country</legend>
+          <div class="options">
+            <label data-fr="Canada" data-de="Kanada"><input type="radio" name="region" value="ca">Canada</label>
+            <label data-fr="Allemagne"><input type="radio" name="region" value="de">Germany</label>
+          </div>
+          <p class="hint" data-fr="Le pays détermine les magasins proposés." data-de="Das Land bestimmt die angezeigten Geschäfte.">This sets which grocery stores you see.</p>
+        </fieldset>
+        <fieldset>
+          <legend data-fr="Unités de mesure">Measurements</legend>
+          <div class="options">
+            <label data-fr="D’origine"><input type="radio" name="units" value="original">As written</label>
+            <label data-fr="Métrique"><input type="radio" name="units" value="metric">Metric</label>
+            <label data-fr="Tasses et oz"><input type="radio" name="units" value="cups">Cups &amp; oz</label>
+          </div>
+          <p class="hint" data-fr="Une tasse équivaut à 250 mL. Les conversions sont arrondies." data-de="Eine Tasse entspricht 250 ml. Umrechnungen sind gerundet.">One cup is 250 mL. Conversions are rounded.</p>
+        </fieldset>
+        <fieldset>
+          <legend data-fr="Langue" data-de="Sprache">Language</legend>
+          <div class="options">
+            <label lang="en"><input type="radio" name="language" value="en">English</label>
+            <label lang="fr-CA"><input type="radio" name="language" value="fr">Français</label>
+            <label lang="de"><input type="radio" name="language" value="de">Deutsch</label>
+          </div>
+        </fieldset>
+        <div id="account-bar" class="row" hidden>
+          <span id="account-name"></span>
+        </div>
+        <footer>
+          <button type="submit" form="logout" class="quiet" id="sign-out" data-fr="Déconnexion" data-de="Abmelden" hidden>Sign out</button>
+          <button class="primary" data-fr="Enregistrer les paramètres">Save settings</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="importer" aria-labelledby="import-title">
+      <form>
+        <header><h2 id="import-title" data-fr="Ajouter une recette">Add recipe</h2><button class="close icon-button" type="button" aria-label="Close" data-fr-aria-label="Fermer"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <div class="options">
+          <label data-fr="Coller" data-de="Einfügen"><input type="radio" name="mode" value="text" checked><svg aria-hidden="true"><use href="#paste"/></svg>Paste</label>
+          <label data-fr="Photo" data-de="Foto"><input type="radio" name="mode" value="photo"><svg aria-hidden="true"><use href="#camera"/></svg>Photo</label>
+        </div>
+        <label id="import-text"><span></span><textarea rows="5" name="notes" aria-describedby="import-hint" autofocus></textarea></label>
+        <label id="import-photo" hidden>
+          <input type="file" accept="image/*" name="scan">
+          <svg aria-hidden="true"><use href="#camera"/></svg>
+          <img alt="" hidden>
+          <span data-fr="Choisir ou prendre une photo" data-de="Foto auswählen oder aufnehmen">Choose or take a photo</span>
+          <small></small>
+        </label>
+        <label id="assist" data-fr="Organiser le texte avec l’IA" data-de="Text mit KI strukturieren" hidden><input type="checkbox" name="ai">Organize text with AI</label>
+        <p id="import-hint" class="hint" role="status"></p>
+        <p role="alert"></p>
+        <footer>
+          <button type="button" id="write-recipe" class="quiet" data-fr="Saisir à la main" data-de="Selbst eingeben"><svg aria-hidden="true"><use href="#edit"/></svg>Enter manually</button>
+          <button type="submit" class="primary" data-fr="Vérifier la recette">Review recipe</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="delete-confirmation" aria-labelledby="delete-title" aria-describedby="delete-description">
+      <form>
+        <h2 id="delete-title"></h2>
+        <p id="delete-description" class="hint" data-fr="La recette sera supprimée du livre. Les articles déjà sur votre liste d’épicerie y resteront." data-de="Das Rezept wird aus dem Kochbuch gelöscht. Alles auf deiner Einkaufsliste bleibt erhalten.">This removes the recipe from the cookbook. Items already on your grocery list will stay there.</p>
+        <p role="alert" hidden></p>
+        <footer>
+          <button type="button" class="close quiet" autofocus data-fr="Annuler" data-de="Abbrechen">Cancel</button>
+          <button type="submit" class="primary" data-fr="Supprimer la recette" data-de="Rezept löschen">Delete recipe</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="serving-dialog" aria-labelledby="serving-title">
+      <form>
+        <h2 id="serving-title" data-fr="Ajuster les portions" data-de="Portionen anpassen">Scale recipe</h2>
+        <p class="hint" data-fr="Combien de personnes la recette originale sert-elle? Ces ajustements ne modifient pas la recette enregistrée." data-de="Für wie viele Personen ist das Originalrezept? Das gespeicherte Rezept bleibt unverändert.">How many people does the original recipe serve? These changes won’t affect the saved recipe.</p>
+        <label data-fr="Portions d’origine" data-de="Ursprüngliche Portionen">Original servings<input name="original" type="number" inputmode="numeric" min="1" max="9999" required autofocus></label>
+        <label data-fr="Portions souhaitées" data-de="Gewünschte Portionen">Desired servings<input name="desired" type="number" inputmode="numeric" min="1" max="9999" required></label>
+        <footer>
+          <button type="button" class="close quiet" data-fr="Annuler" data-de="Abbrechen">Cancel</button>
+          <button type="submit" class="primary" data-fr="Appliquer" data-de="Übernehmen">Apply</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="recipe-editor" aria-labelledby="editor-title">
+      <form>
+        <header><h2 id="editor-title" data-fr="Ajouter une recette">Add recipe</h2><button class="close icon-button" type="button" aria-label="Close" data-fr-aria-label="Fermer"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <div class="form-body">
+          <div id="review-note" class="hint" hidden></div>
+          <p id="translation-edit-note" class="hint" hidden data-fr="Vous modifiez la recette originale. Les traductions seront mises à jour automatiquement si le texte change." data-de="Du bearbeitest das Original. Bei Textänderungen werden die Übersetzungen automatisch aktualisiert.">You’re editing the original recipe. Text changes automatically update its translations.</p>
+          <p id="translation-save-note" class="hint" hidden data-fr="L’enregistrement crée les versions française, anglaise et allemande avec des crédits d’API OpenAI." data-de="Beim Speichern entstehen die deutsche, englische und französische Fassung mit OpenAI-API-Guthaben.">Saving creates English, French and German versions using OpenAI API credits.</p>
+          <label data-fr="Nom de la recette">Recipe name<input name="title" required pattern=".*\S.*" maxlength="160" placeholder="e.g. Lemon cake" data-fr-placeholder="Ex. Gâteau au citron" autocomplete="off" autofocus></label>
+          <div id="edit-facts">
+            <label data-fr="Portions ou rendement" data-de="Portionen oder Menge">Servings or yield<input name="recipeYield" maxlength="80" placeholder="4 servings" data-fr-placeholder="4 portions" data-de-placeholder="4 Portionen"></label>
+            <label data-fr="Préparation (min)">Prep (min)<input type="number" name="prepMinutes" inputmode="numeric" min="0"></label>
+            <label data-fr="Cuisson (min)">Cook (min)<input type="number" name="cookMinutes" inputmode="numeric" min="0"></label>
+          </div>
+          <div class="photo-controls">
+            <div class="photo-preview" hidden></div>
+            <input type="file" id="photo" accept="image/*" hidden>
+            <button type="button" class="secondary" id="choose-photo"><svg aria-hidden="true"><use href="#camera"/></svg><span data-fr="Ajouter une photo">Add photo</span></button>
+            <button type="button" class="quiet" id="remove-photo" data-fr="Retirer">Remove</button>
+            <label id="cover-option" hidden>
+              <input type="checkbox" name="generateCover">
+              <span data-fr="Créer une photo avec l’IA" data-de="KI-Foto erstellen">Generate AI photo</span>
+              <small data-fr="À l’enregistrement, OpenAI crée une photo du plat à partir de la recette avec vos crédits d’API." data-de="Beim Speichern erstellt OpenAI aus dem Rezept ein Bild des Gerichts. Dabei wird API-Guthaben verbraucht.">When you save, OpenAI uses the recipe and API credits to create a photo of the dish.</small>
+            </label>
+          </div>
+          <label data-fr="Ingrédients">Ingredients
+            <textarea name="ingredients" placeholder="One per line, e.g. Flour — 200 g" data-fr-placeholder="Un par ligne, ex. Farine — 200 g" data-de-placeholder="Eine Zutat pro Zeile, z. B. Mehl — 200 g" rows="4"></textarea>
+          </label>
+          <div>
+            <h3 data-fr="Préparation">Instructions</h3>
+            <div id="steps"></div>
+            <button type="button" class="text-button" id="add-step" data-fr="Ajouter une étape"><svg aria-hidden="true"><use href="#plus"/></svg>Add step</button>
+          </div>
+          <label data-fr="Source de la recette (facultatif)">Recipe source (optional)<input type="url" name="source" placeholder="https://…" autocomplete="off"></label>
+        </div>
+        <footer>
+          <p role="alert"></p>
+          <button type="button" class="quiet" id="delete-recipe" data-fr="Supprimer">Delete recipe</button>
+          <button type="submit" class="primary" data-fr="Enregistrer">Save recipe</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <template id="step-template">
+      <div class="step-editor">
+        <div class="row">
+          <label></label>
+          <button class="icon-button remove-step" type="button"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+        </div>
+        <textarea rows="2" placeholder="What happens in this step?" data-fr-placeholder="Que faut-il faire à cette étape?"></textarea>
+      </div>
+    </template>
+
+    <dialog id="item-editor" aria-labelledby="item-title">
+      <form>
+        <header><h2 id="item-title" data-fr="Ajouter un article">Add item</h2><button class="close icon-button" type="button" aria-label="Close" data-fr-aria-label="Fermer"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <label data-fr="Nom de l’article">Item name<input name="item" required pattern=".*\S.*" placeholder="e.g. Eggs — 6" data-fr-placeholder="Ex. Œufs — 6" data-de-placeholder="z. B. Eier — 6" autocomplete="off" autofocus></label>
+        <label data-fr="Allée">Aisle<select name="aisle"></select></label>
+        <label data-fr="Magasin préféré">Preferred store<select name="store"></select></label>
+        <footer>
+          <button class="quiet" type="button" id="delete-item" data-fr="Retirer">Remove item</button>
+          <button class="primary" type="submit" data-fr="Ajouter un article">Add item</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="swap-editor" aria-labelledby="swap-title">
+      <form>
+        <header><h2 id="swap-title" data-fr="Remplacer un ingrédient">Swap ingredient</h2><button class="close icon-button" type="button" aria-label="Close" data-fr-aria-label="Fermer"><svg aria-hidden="true"><use href="#cross"/></svg></button></header>
+        <p id="instead"></p>
+        <div id="ideas"></div>
+        <label data-fr="Remplacer par">Use instead<input name="replacement" required pattern=".*\S.*" placeholder="Ingredient and amount" data-fr-placeholder="Ingrédient et quantité" autocomplete="off"></label>
+        <p class="hint" data-fr="Vérifiez la quantité et les étapes pour l’ingrédient de remplacement.">Check the amount and instructions for your substitute.</p>
+        <footer><button id="restore" class="quiet" type="button" data-fr="Rétablir l’original">Use original</button><button class="primary" data-fr="Remplacer">Use substitute</button></footer>
+      </form>
+    </dialog>
+
+    <div id="notice" role="status" hidden></div>
+  </body>
+</html>
