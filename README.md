@@ -92,13 +92,36 @@ If you previously selected separate languages, the app keeps your recipe and int
 
 ## Recipe translations
 
-**Save recipe** stores the original immediately, then starts translating it into English, Canadian French and German in the background. This works the same way for pasted links, text, photos and manual entry. The current display language goes first. Keep the tab open while translations finish. You can continue using the cookbook.
+**Save recipe** stores the original immediately. When [AI integration](#ai-integration) is enabled, the app then translates it into English, Canadian French and German in the background. This works the same way for pasted links, text, photos and manual entry. The current display language goes first. Keep the tab open while translations finish. You can continue using the cookbook.
 
 Each missing language uses one paid request with the original title, ingredient list and steps. The app checks row order, numbers and recognized measurements before saving each result. If a translation fails or the daily limit is reached, the original and completed translations stay saved. Reloading the same tab can resume languages that have not yet started. A request interrupted after dispatch is never automatically repeated because it may already have incurred a charge.
 
 Opening an existing recipe or changing **Settings → Language** uses saved translations without spending credits. Older recipes are never sent for automatic backfill. If the selected version is missing, the cookbook displays the original text and uses the local glossary for recognized ingredients. Editing the original title, ingredients or steps starts fresh translations when you save. Changing only a photo, yield, timing, link or swap keeps the existing versions.
 
-## Optional local inference
+## AI integration
+
+Piece of Cake uses OpenAI for AI features. The models run in OpenAI’s cloud. The local Node.js server and the hosted PHP server both send requests to OpenAI and keep the API key out of the browser.
+
+| Feature | Requires an AI inference provider? |
+| --- | :---: |
+| Enter and save recipes manually | No |
+| Parse pasted recipes with recognizable headings and ingredient lists | No |
+| Manage grocery lists, favorites and pantry items | No |
+| Scale recipes and convert measurements | No |
+| View recipe diagrams and highlight ingredients | No |
+| Read previously saved translations | No |
+| Attach your own photo or use a recipe photo as a reference | No |
+| Import a recipe from a link | Yes |
+| Extract ingredients and instructions from a photo | Yes |
+| Turn free-form notes into a recipe with **Organize text with AI** | Yes |
+| Automatically translate recipes into English, Canadian French and German | Yes |
+| Generate a recipe cover photo | Yes |
+
+With AI enabled, saving a new recipe starts paid translation requests even if you entered it manually. If the recipe has no photo, you can uncheck **Generate AI photo** before saving to skip the image charge.
+
+### Setup for local development
+
+For a hosted installation, follow the [server setup instructions](DEPLOYMENT.md#ai-operations). The steps below configure only the development server.
 
 The app works without a key. To try the paid integration, create a dedicated project and project key using the [OpenAI API quickstart](https://developers.openai.com/api/docs/quickstart). Use a small prepaid balance and disable automatic recharge if you want to limit spending. Check [billing and expiration](https://help.openai.com/en/articles/8264644-setting-up-and-managing-prepaid-api-billing) first.
 
@@ -107,6 +130,8 @@ The app works without a key. To try the paid integration, create a dedicated pro
 3. Try a short typed recipe under **Add recipe → Paste**. Select **Organize text with AI** and **Review recipe** for a paid draft. Check quantities, the source link and the photo option before saving. Saving starts up to three additional translation requests and may generate a cover. To disable the integration, remove the key and restart the server.
 
 The [local server](backend/node/recipe-route.js) accepts paid requests only from the same 127.0.0.1 origin. One import, one automatic translation and one cover request can run at the same time. All share a limit of 25 inference attempts per UTC day per server process. Restarting the process resets that counter. This is a development limit. Track real spending in the provider dashboard.
+
+### Requests, privacy and costs
 
 The [adapter](backend/node/provider.js) defaults to [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) through the Responses API. Recipe links, scans and free-form notes request [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs). Draft titles, directions and ingredients use the selected language. The model may miss details, particularly on handwritten pages. Retain the original for reference.
 
