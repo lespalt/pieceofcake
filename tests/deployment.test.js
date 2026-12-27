@@ -1,4 +1,4 @@
-// Exercises publishing, rollback, recovery and backups on a simulated hosting account.
+// Exercises publishing, reporting setup, rollback, recovery and backups on a simulated hosting account.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { pbkdf2Sync } from 'node:crypto'
@@ -20,7 +20,7 @@ test('an update, rollback, recovery and backup stay inside the app directories',
   const { settings } = await import('../deploy/sftp.mjs')
   assert.ok(settings.startsWith(temp))
   mkdirSync(settings, { recursive: true })
-  const { publish, backup, verifyHosted } = await import('../deploy/publish.mjs')
+  const { publish, backup, verifyHosted, enableCosts } = await import('../deploy/publish.mjs')
   const { storage, digest, adminPasswordFile, accountLayout } = await import('../deploy/release.mjs')
   const config = { webroot: 'public_html', home: '/home/example', login: 'test', hostname: 'cookbook.example.org' }
   const remote = new Map([['public_html', null], ['public_html/index.htm', 'homepage']])
@@ -37,7 +37,7 @@ test('an update, rollback, recovery and backup stay inside the app directories',
           output += (data === null ? 'd' : '-') + 'rw ' + b + '/' + basename(path) + '\n'
         }
       } else if (op === 'get') {
-        assert.doesNotMatch(a, /(?:admin|access|members)\.json|openai\.key/)
+        assert.doesNotMatch(a, /(?:admin|access|members)\.json|openai(?:-admin)?\.key|openai-costs\.json/)
         writeFileSync(join(cwd, b), remote.get(a))
       }
       else if (op === 'mkdir') remote.set(a, null)
@@ -58,7 +58,63 @@ test('an update, rollback, recovery and backup stay inside the app directories',
   }
   const build = { id: 'a'.repeat(24), objects: new Map([[digest('test'), 'frontend/assets/cake.svg']]), code: { [accountLayout]: '1', 'app.php': 'test' } }
   const verify = async id => assert.equal(activations.at(-1), id)
+  const reportingKey = 'sk-admin-' + 'x'.repeat(32)
+  const keyFile = join(settings, 'openai-admin.key')
+  const scopeFile = join(settings, 'openai-costs.json')
+  const project = { project_id: 'proj_example' }
+  writeFileSync(keyFile, reportingKey)
+  writeFileSync(scopeFile, JSON.stringify(project))
   await publish(sftp, config, build, verify)
+  await t.test('only explicit setup uploads a project-scoped reporting key into private storage', t => {
+    const keyPath = storage + '/openai-admin.key'
+    const scopePath = storage + '/openai-costs.json'
+    assert.ok(!remote.has(keyPath) && !remote.has(scopePath))
+    assert.ok(![...remote.values()].some(content => String(content).includes(reportingKey)))
+    const logs = []
+    t.mock.method(console, 'log', (...args) => logs.push(args.join(' ')))
+    const transfers = []
+    const transfer = (commands, cwd) => {
+      if (commands.some(command => command.startsWith('put '))) transfers.push(...commands)
+      return sftp(commands, cwd)
+    }
+    const run = () => enableCosts(transfer, config)
+    writeFileSync(keyFile, 'sk-proj-' + 'a'.repeat(32))
+    assert.throws(run, /Admin API key/)
+    writeFileSync(keyFile, reportingKey + '\r\n')
+    writeFileSync(scopeFile, reportingKey)
+    assert.throws(run, error => /openai-costs.json/.test(error.message) && !error.message.includes(reportingKey))
+    for (const invalid of [null, {}, { project_id: '' }, { ...project, api_key_id: '' },
+      { ...project, api_key_id: reportingKey }, { ...project, secret: reportingKey }]) {
+      writeFileSync(scopeFile, JSON.stringify(invalid))
+      assert.throws(run, /openai-costs.json/)
+    }
+    writeFileSync(scopeFile, JSON.stringify(project))
+    assert.throws(() => enableCosts(transfer, { ...config, hostname: 'other.example.org' }), /entry point has changed/)
+    assert.throws(run, /Costs tab/)
+    for (const file of ['costs.php', 'billing.php', 'pricing.php']) remote.set(storage + '/releases/' + build.id + '/' + file, 'test')
+    assert.equal(transfers.length, 0)
+    run()
+    assert.equal(String(remote.get(keyPath)), reportingKey)
+    assert.deepEqual(JSON.parse(remote.get(scopePath)), project)
+    assert.equal(remote.has(storage + '/openai.key'), false)
+    assert.deepEqual(transfers.map(command => command.split(' ')[0]), ['put', 'chmod', 'put', 'chmod', 'rename', 'rename'])
+    for (const [put, rename, path] of [[0, 4, scopePath], [2, 5, keyPath]]) {
+      const stage = transfers[put].split(' ')[2]
+      assert.ok(stage.startsWith(storage + '/stage-'))
+      assert.equal(transfers[put + 1], 'chmod 600 ' + stage)
+      assert.equal(transfers[rename], 'rename ' + stage + ' ' + path)
+    }
+    assert.throws(run, /already exist/)
+    remote.delete(keyPath)
+    assert.throws(run, /already exist/)
+    remote.delete(scopePath)
+    const scoped = { ...project, api_key_id: 'key_example' }
+    writeFileSync(scopeFile, '\uFEFF' + JSON.stringify(scoped))
+    run()
+    assert.deepEqual(JSON.parse(remote.get(scopePath)), scoped)
+    assert.ok(![...logs, ...transfers].some(text => text.includes(reportingKey)))
+    assert.ok(!readdirSync(settings).some(file => file.startsWith('stage-')))
+  })
   const entry = String(remote.get('public_html/pieceofcake/index.php'))
   assert.ok(entry.includes("const ORIGIN = 'https://cookbook.example.org';"))
   assert.ok(entry.includes("$home = '/home/example/pieceofcake-private';"))

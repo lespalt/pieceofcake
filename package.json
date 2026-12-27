@@ -6,6 +6,7 @@
     "hosting:setup": "node deploy/run.mjs setup",
     "hosting:inspect": "node deploy/run.mjs inspect",
     "hosting:ai": "node deploy/run.mjs enable-ai",
+    "hosting:costs": "node deploy/run.mjs enable-costs",
     "hosting:verify": "node deploy/run.mjs verify",
     "admin:copy": "node deploy/run.mjs admin-password",
     "accounts:backup": "node deploy/run.mjs backup",

@@ -16,6 +16,7 @@ Open PowerShell in the project folder containing `package.json`. Run one command
 | `npm.cmd run accounts:backup` | Downloads saved cookbooks, lists and referenced photos to separate folders on this PC |
 | `npm.cmd run admin:copy` | Copies the admin password to the Windows clipboard. Clear it after use |
 | `npm.cmd run hosting:inspect` | Checks the SFTP connection and lists the website folder without uploading anything |
+| `npm.cmd run hosting:costs` | Installs the [private cost reporting settings](#openai-cost-reporting) once, after deployment |
 
 For a normal update, save your edits, try them locally, and run **`npm.cmd run deploy`**. Wait for the final **Verified** line with the live URL and version. Reload the website to pick up the change. The script runs from the files on this PC, including uncommitted edits.
 
@@ -117,6 +118,30 @@ When adding an inference task, register its request templates in `inferenceTempl
 Only an explicit `npm.cmd run hosting:ai -- --local` provisions a missing server key from `PIECE_OF_CAKE_OPENAI_KEY` in `.env.local`. It refuses to overwrite an existing one. For a key change, use SFTP in the private folder to retire the existing `openai.key`, provision the replacement and verify service before revoking a still-needed key. If a key has leaked, revoke it immediately. Removing or renaming the private key file disables live AI. Changing `.env.local` alone leaves the server copy unchanged.
 
 Link imports require ordinary public HTTP or HTTPS hostnames with a public IPv4 address. The PHP reader checks redirects, pins the checked destination, limits downloads and looks for structured recipes or visible recipe text. Some publishers block automated reading. Paste the recipe text in that case. Generated covers are a separate charge. Saving without a cover may start one when **Generate AI photo** is checked.
+
+## OpenAI cost reporting
+
+The hosted **Administration → Costs** tab automatically estimates new requests from the usage returned by OpenAI and the [price list](backend/php/pricing.php). It separates text, photo and link imports, translations and generated photos. Update the price list and its date when changing models or rates. Previously recorded estimates keep their original prices. Calls without usable pricing or usage details appear as unpriced. Older requests have no retroactive feature estimates.
+
+To compare these estimates with [OpenAI's daily costs](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs), connect a separate reporting key. Leave the existing inference key in place.
+
+1. In [OpenAI Projects](https://platform.openai.com/settings/organization/projects), identify the project used by the hosted site's inference key. Copy the project ID starting with `proj_`. A dedicated project gives the clearest comparison. If development and production share a project, you can filter by the production inference key's ID as well. If they share the very same key, OpenAI's totals include both.
+2. As an [API Platform organization owner](https://help.openai.com/en/articles/9687866-admin-and-audit-logs-api-for-the-api-platform), open [Admin keys](https://platform.openai.com/settings/organization/admin-keys) in that organization and choose **Create new admin key**. Name it **Piece of Cake reporting**. Grant only [Usage API read access](https://help.openai.com/en/articles/10478918-reviewing-api-usage-and-costs). Leave other permissions off. This credential can read organization usage even though Piece of Cake filters by project.
+3. Open `%LOCALAPPDATA%\PieceOfCake\hosting\` on the deployment PC. Save the secret alone on one line in `openai-admin.key`. Keep it out of the project, `.env.local`, chat and the website's public directory. Save both files as UTF-8 with their exact extensions. In Notepad, choose **All files** to avoid a trailing `.txt`.
+4. In the same private folder, create `openai-costs.json`. Replace the placeholder with your actual project ID.
+
+   ```json
+   { "project_id": "proj_REPLACE_ME" }
+   ```
+
+   To restrict reporting to one inference key, add `"api_key_id": "key_REPLACE_ME"` as a second field. Use the key's ID only. Never put a secret in this JSON file.
+
+5. After deploying a release with the Costs tab, run `npm.cmd run hosting:costs` from the repository root. This command checks the target and uploads both files over SFTP to `pieceofcake-private/` with owner-only permissions. It refuses to overwrite either file. Ordinary deploys leave both files alone. To rotate credentials or change the filter, replace the relevant file privately via SFTP and keep permissions at 600. Revoke a leaked key immediately.
+6. Open **Administration → Costs** and select **Refresh**. Check the last sync time, project or key scope, and daily breakdown against [OpenAI Usage](https://platform.openai.com/usage). The dashboard shows USD and UTC dates. A delay in reporting today's charges is normal.
+
+The first authenticated session each UTC day starts a 90-day sync after the response on PHP-FPM. Opening Costs also catches up and refreshes the latest three days at most hourly. Manual refresh checks the whole period and has a one-minute cooldown. A failed sync preserves the last successful figures for that configuration. Only aggregate amounts and model names reach the dashboard. The cache and warning stay in private storage across releases.
+
+Feature costs are estimates. OpenAI reports the amount charged by project or key and can supply model names. Billing names can differ from API model IDs. The dashboard keeps unmatched charges in the total and shows a difference only when both series cover the period. The monthly forecast uses completed UTC days. Cost per new recipe divides estimated spending by recipes added during the period and includes work on older recipes. A warning appears in Costs if either reported or estimated monthly spend reaches the threshold. It sends no notifications and does not stop inference.
 
 ## Tests
 

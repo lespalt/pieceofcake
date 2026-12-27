@@ -62,7 +62,8 @@ export function pack(folder = join('dist', 'hosted')) {
   }
   const code = { [accountLayout]: '1', 'assets.json': JSON.stringify(assets), 'templates.json': JSON.stringify(inferenceTemplates()),
     'cake.svg': readFileSync('frontend/assets/cake.svg', 'utf8') }
-  for (const file of ['app.php', 'access.php', 'recipe.php', 'fetch.php', 'kitchen.php', 'stats.php', 'models.php', 'model-capabilities.php', 'audit.php']) {
+  for (const file of ['app.php', 'access.php', 'recipe.php', 'fetch.php', 'kitchen.php', 'stats.php',
+    'pricing.php', 'costs.php', 'billing.php', 'models.php', 'model-capabilities.php', 'audit.php']) {
     code[file] = readFileSync(join('backend', 'php', file), 'utf8')
   }
   const id = digest(JSON.stringify(code)).slice(0, 24)

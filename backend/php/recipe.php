@@ -93,9 +93,13 @@ function askProvider(string $key, array $body, bool $cover, ?array &$usage): arr
             $response .= $chunk;
             return strlen($chunk);
         }
-    ]) || curl_exec($curl) === false || curl_getinfo($curl, CURLINFO_RESPONSE_CODE) !== 200) throw new RuntimeException();
+    ]) || curl_exec($curl) === false) throw new RuntimeException();
     $result = json_decode($response, true, 64, JSON_THROW_ON_ERROR);
-    $usage = is_array($result['usage'] ?? null) ? $result['usage'] : null;
+    // Capture billing details before parsing the recipe. A rejected draft can still be billable.
+    $usage = is_array($result['usage'] ?? null) ? $result['usage'] : [];
+    $usage['model'] = $result['model'] ?? null;
+    $usage['service_tier'] = $result['service_tier'] ?? null;
+    if (curl_getinfo($curl, CURLINFO_RESPONSE_CODE) !== 200) throw new RuntimeException();
     if ($cover) {
         $encoded = $result['data'][0]['b64_json'] ?? '';
         $bytes = base64_decode($encoded, true);
@@ -198,7 +202,8 @@ function recipe(string $home, string $key, array $input, ?callable $provider = n
         }
         $usage = null;
         $provider ??= askProvider(...);
-        trackInference($home, $mode, $when, $usage, $body['model']);
+        trackInference($home, $mode, $when, $usage, $body['model'],
+            $body['quality'] ?? null, $body['reasoning']['effort'] ?? null);
         $output = $provider($key, $body, $cover, $usage);
         if ($cover) reply(200, $output);
         $result = json_decode($output['text'], true, 64, JSON_THROW_ON_ERROR);

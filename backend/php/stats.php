@@ -2,6 +2,7 @@
 // Aggregates visits and inference usage and counts items across active cookbooks.
 declare(strict_types=1);
 require_once __DIR__ . '/audit.php';
+require_once __DIR__ . '/pricing.php';
 
 const RECIPE_DAILY_LIMIT = 25;
 
@@ -119,14 +120,18 @@ function blockedRecipe(string $home, string $message, string $code = 'DAILY_LIMI
 
 // reply() exits even on a validation error after inference. Count the final
 // outcome once, on the same UTC day that claimed the quota slot.
-function trackInference(string $home, string $mode, int $when, ?array &$usage, ?string $model = null): void {
+function trackInference(string $home, string $mode, int $when, ?array &$usage,
+    string $model, ?string $quality, ?string $effort): void {
     $start = hrtime(true);
-    register_shutdown_function(static function () use ($home, $mode, $when, $start, &$usage, $model) {
+    register_shutdown_function(static function () use ($home, $mode, $when, $start, &$usage, $model, $quality, $effort) {
         $ms = (int)round((hrtime(true) - $start) / 1000000);
         $status = http_response_code() === 200 ? 'ok' : 'failed';
+        // The Responses API can serve a dated snapshot. Images may omit the model ID.
+        $served = $usage['model'] ?? null;
+        if (is_string($served) && preg_match('/^gpt-[a-z0-9._-]{1,96}$/D', $served)) $model = $served;
         recordAdminEvent($home, 'inference', null,
             ['task' => $mode, 'model' => $model, 'result' => $status, 'ms' => $ms]);
-        updateStats($home, static function (array &$day) use ($mode, $ms, $status, $usage) {
+        updateStats($home, static function (array &$day) use ($mode, $ms, $status, $usage, $model, $quality, $effort) {
             $day['ai'][$mode] ??= ['ok'=>0, 'failed'=>0, 'ms'=>0, 'input'=>0, 'output'=>0, 'reported'=>0];
             $row = &$day['ai'][$mode];
             $row[$status]++;
@@ -138,6 +143,7 @@ function trackInference(string $home, string $mode, int $when, ?array &$usage, ?
                 $row['input'] += $input;
                 $row['output'] += $output;
             }
+            recordInferenceCost($day, $mode, $model, $quality, $effort, $usage);
         }, $when);
     });
 }

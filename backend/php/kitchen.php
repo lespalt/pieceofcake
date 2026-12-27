@@ -88,7 +88,7 @@ function sharedPhoto(string $photos, string $path, string $method): never {
 
 // Each account has its own lock and compare-and-swap revision. All devices
 // signed into that account share the snapshot.
-function sharedKitchen(string $home, string $method): never {
+function sharedKitchen(string $home, string $method, string $site): never {
     $file = $home . '/kitchen.json';
     if ($method === 'POST') {
         $raw = file_get_contents('php://input', false, null, 0, 4000001);
@@ -115,6 +115,17 @@ function sharedKitchen(string $home, string $method): never {
     foreach ([$home . '/previous.json' => $previous, $file => $updated] as $target => $data) {
         if (file_put_contents($target . '.tmp', $data) !== strlen($data) ||
             !rename($target . '.tmp', $target)) throw new RuntimeException();
+    }
+    // Count additions only after the revision was accepted. No recipe IDs leave the lock.
+    $previousIds = array_fill_keys(array_column($current->kitchen->recipes, 'id'), true);
+    $added = 0;
+    foreach ($next->kitchen->recipes as $recipe) if (!isset($previousIds[$recipe->id])) $added++;
+    fclose($lock);
+    if ($added) {
+        require_once __DIR__ . '/stats.php';
+        updateStats($site, static function (array &$day) use ($added) {
+            $day['recipesAdded'] = ($day['recipesAdded'] ?? 0) + $added;
+        });
     }
     reply(200, ['version' => $version]);
 }

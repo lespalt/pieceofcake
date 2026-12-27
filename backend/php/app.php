@@ -36,6 +36,8 @@ header('X-Piece-Release: ' . $release);
 
 if ($path === 'api/session') {
     if ($method !== 'GET') reply(405, ['error' => 'Method not allowed.']);
+    require_once __DIR__ . '/costs.php';
+    startCostDay($home);
     reply(200, ['username' => $account['username'], 'admin' => $account['admin'], 'id' => $account['id']]);
 }
 
@@ -53,6 +55,10 @@ if ($kitchenRequest || ($method === 'POST' && in_array($path, ['api/recipe', 'ap
     }
 }
 if ($path === 'api/admin/accounts') manageAccounts($home, $method);
+if ($path === 'api/admin/costs') {
+    require_once __DIR__ . '/costs.php';
+    adminCosts($home, $method);
+}
 if ($path === 'api/admin/logs' || $path === 'api/admin/prompts') {
     if ($method !== 'GET') reply(405, ['error' => 'Method not allowed.']);
     if ($path === 'api/admin/logs') reply(200, adminEvents($home));
@@ -78,7 +84,7 @@ if ($path === 'api/stats') {
 if ($kitchenRequest) {
     require_once __DIR__ . '/kitchen.php';
     $dir = memberDirectory($home, $account);
-    if ($path === 'api/kitchen') sharedKitchen($dir, $method);
+    if ($path === 'api/kitchen') sharedKitchen($dir, $method, $home);
     sharedPhoto($dir . '/photos', $path, $method);
 }
 

@@ -93,8 +93,8 @@
   #admin-title { font-size: clamp(1.48rem, 6vw, 1.9rem); }
   #admin-panel .secondary { font-size: .87rem; padding-inline: 13px; }
   #admin-panel h2 { font-size: 1.38rem; }
-  .admin-tabs { margin: 16px auto; padding: 3px; gap: 2px; }
-  .admin-tabs button { flex-basis: auto; font-size: clamp(.71rem, 3vw, .88rem); }
+  .admin-tabs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px auto; padding: 3px; gap: 2px; }
+  .admin-tabs button { font-size: .88rem; }
   .admin-view { padding: 8px 0; border: 0; background: none; }
   .admin-view > .row { flex-wrap: wrap; }
   .admin-accounts strong:has(+ button) { width: 100%; padding-top: 4px; }

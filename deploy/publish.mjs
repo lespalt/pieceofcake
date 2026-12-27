@@ -1,4 +1,4 @@
-// Publishes and verifies releases, switches versions and backs up account data.
+// Publishes and verifies releases, provisions private OpenAI keys and backs up account data.
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -175,13 +175,56 @@ export async function enableAI(sftp, config, option) {
   await verify(config, current.id, false)
   // Only this opt-in command may transfer the one named credential.
   const key = parseEnv(readFileSync('.env.local', 'utf8')).PIECE_OF_CAKE_OPENAI_KEY?.trim()
-  check(/^sk-[A-Za-z0-9_-]{20,}$/.test(key ?? ''), 'Missing or invalid OpenAI project key.')
+  check(/^sk-[A-Za-z0-9_-]{20,}$/.test(key ?? '') && !key.startsWith('sk-admin-'), 'Missing or invalid OpenAI project key.')
   temporary(dir => {
     const stage = storage + '/stage-' + nonce()
     writeFileSync(join(dir, 'credential'), key, { flag: 'wx', mode: 0o600 })
     sftp(['put credential ' + stage, 'chmod 600 ' + stage, 'rename ' + stage + ' ' + storage + '/openai.key'], dir)
   })
   await verify(config, current.id, true)
+}
+
+// Only hosting:costs reads the reporting key. Reject invalid filters to avoid
+// silently including other projects or keys in the spending report.
+export function enableCosts(sftp, config) {
+  const keyName = 'openai-admin.key'
+  const scopeName = 'openai-costs.json'
+  const key = readFileSync(join(settings, keyName), 'utf8').trim()
+  check(/^sk-admin-[A-Za-z0-9_-]{20,}$/.test(key), 'Expected one OpenAI Admin API key in openai-admin.key.')
+  let scope
+  try {
+    scope = JSON.parse(readFileSync(join(settings, scopeName), 'utf8').trim())
+  } catch {
+    // JSON parser errors can quote pasted credentials.
+    throw Error('Create a valid openai-costs.json file in the private hosting folder.')
+  }
+  check(typeof scope?.project_id === 'string' && /^proj_[A-Za-z0-9_-]+$/.test(scope.project_id) &&
+    Object.keys(scope).every(name => ['project_id', 'api_key_id'].includes(name)),
+    'Use a project_id and an optional api_key_id in openai-costs.json. Use IDs only.')
+  if (Object.hasOwn(scope, 'api_key_id')) {
+    check(typeof scope.api_key_id === 'string' && /^key_[A-Za-z0-9_-]+$/.test(scope.api_key_id),
+      'Use an API key ID in openai-costs.json or omit api_key_id for the entire project.')
+  }
+
+  const files = inspect(sftp, config, false)
+  check(!files.has(keyName) && !files.has(scopeName), 'Reporting files already exist on the server. No files replaced.')
+  const [current] = history(sftp)
+  check(current && current.id !== 'off', 'Deploy the site before enabling cost reports.')
+  const release = listing(sftp, storage + '/releases/' + current.id)
+  check(['costs.php', 'billing.php', 'pricing.php'].every(file => release.get(file) === '-'),
+    'Deploy a release with the Costs tab before enabling cost reports.')
+  temporary(dir => {
+    // Publish the project filter before the key so an interrupted setup cannot expose unfiltered spend.
+    const uploads = [], activate = []
+    for (const [file, text] of [[scopeName, JSON.stringify(scope)], [keyName, key]]) {
+      const stage = storage + '/stage-' + nonce()
+      writeFileSync(join(dir, file), text, { flag: 'wx', mode: 0o600 })
+      uploads.push('put ' + file + ' ' + stage, 'chmod 600 ' + stage)
+      activate.push('rename ' + stage + ' ' + storage + '/' + file)
+    }
+    sftp([...uploads, ...activate], dir)
+  })
+  console.log('Uploaded private cost reporting settings. Check the Costs tab in Administration.')
 }
 
 function backupFolder() {
@@ -319,7 +362,7 @@ export async function verify({ hostname }, id, enabled, checkModels = false) {
   check(signIn.includes('name="username"') && signIn.includes('name="password"') &&
     page.headers.get('cache-control')?.includes('no-store'), 'Expected an uncached login page.')
   for (const path of ['api/session', 'api/recipe', 'api/kitchen', 'api/stats',
-    'api/admin/accounts', 'api/admin/models', 'api/admin/prompts', 'api/admin/logs']) await get(path, 401)
+    'api/admin/accounts', 'api/admin/models', 'api/admin/prompts', 'api/admin/logs', 'api/admin/costs']) await get(path, 401)
   const { active, ai } = await withAdmin(get, origin, async headers => {
     const active = await checkApp(get, headers, id, signIn)
     const session = await (await get('api/session', 200, { headers })).json()

@@ -25,6 +25,15 @@ target.json
 admin-password.txt
 household-password.txt
 pieceofcake-public.txt
+openai-costs.json
+openai-costs.json.*
+openai-admin.key.*
+billing-cache.json
+billing-cache.json.*
+billing.lock
+costs-started
+cost-warning.json
+cost-warning.json.*
 *.key
 *.pem
 *.ppk

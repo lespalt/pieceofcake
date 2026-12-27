@@ -7,7 +7,7 @@ import { digest } from '../deploy/release.mjs'
 import { available, demo, startHosted } from './helpers/hosted-server.js'
 
 const admins = ['api/stats', 'api/admin/accounts', 'api/admin/models', 'api/admin/model-options',
-  'api/admin/prompts', 'api/admin/logs']
+  'api/admin/prompts', 'api/admin/logs', 'api/admin/costs']
 const modelCheck = { 'X-Piece-Check': 'models' }
 const pageEvent = { page: 'recipes', event: 'open', visit: true }
 const empty = { version: 0, kitchen: { recipes: [], groceries: [], favorites: [], pantry: [] } }
@@ -141,6 +141,51 @@ test('hosted accounts restrict administration to the admin and cooking to member
   await request('api/admin/logs', 405, admin, {})
   await request('logout', 303, admin, new URLSearchParams())
   for (const path of admins) await request(path, 401, admin)
+})
+
+test('only admins can compare costs, sync reporting and save a monthly warning', { skip: !available }, async t => {
+  const { request, home, login } = await setup(t)
+  const path = 'api/admin/costs'
+  const member = await login(demo.username, demo.member)
+  const admin = await login('admin', demo.admin)
+  const warning = { action: 'warning', cents: 850 }
+  const refresh = { action: 'refresh' }
+  await request(path, 403, member, refresh)
+  await request(path, 403, member, warning)
+  await request(path, 403, admin, warning, { origin: 'https://other.invalid' })
+  for (const invalid of [-1, 0, 0.1, 100000000, '2', true]) {
+    await request(path, 400, admin, { ...warning, cents: invalid })
+  }
+  await request(path, 400, admin, { ...refresh, project_id: 'proj_other' })
+  await request(path, 400, admin, { action: 'warning' })
+  const get = async data => (await request(path, 200, admin, data)).json()
+  const start = await get()
+  assert.equal(start.billing.status, 'unconfigured')
+  assert.deepEqual(start.billing.days, {})
+  assert.deepEqual(start.estimates, {})
+  assert.equal(start.budgetCents, null)
+  assert.equal((await get(refresh)).billing.status, 'unconfigured')
+  assert.equal((await get(warning)).budgetCents, 850)
+  assert.equal((await get()).budgetCents, 850)
+  assert.equal((await get({ ...warning, cents: null })).budgetCents, null)
+  writeFileSync(join(home, 'cost-warning.json'), 'invalid')
+  assert.equal((await get()).budgetCents, null)
+  // The key file is deliberately invalid. No outside request can be made.
+  writeFileSync(join(home, 'openai-admin.key'), 'invalid-private-secret')
+  writeFileSync(join(home, 'openai-costs.json'), '{"project_id":"proj_sensitive"}')
+  const bad = await get(refresh)
+  assert.equal(bad.billing.status, 'invalid')
+  assert.doesNotMatch(JSON.stringify(bad), /private-secret|proj_sensitive/)
+  const saved = { ...kitchen, recipes: [{ ...kitchen.recipes[0], photo: null }] }
+  await request('api/kitchen', 200, member, { version: 0, kitchen: saved })
+  await request('api/kitchen', 409, member, { version: 0, kitchen: saved })
+  await request('api/kitchen', 200, member, { version: 1, kitchen: saved })
+  const after = await get()
+  assert.equal(after.estimates[after.today].recipes, 1)
+  assert.doesNotMatch(JSON.stringify(after), /Private recipe|blueberries|Rice|1-2-3/)
+  const old = { since: start.today, days: { [start.today]: { ai: { text: { ok: 2, failed: 1 } } } } }
+  writeFileSync(join(home, 'stats.json'), JSON.stringify(old))
+  assert.equal((await get()).estimates[start.today].legacy, 3)
 })
 
 test('admin effort and image quality settings persist and match every request template', { skip: !available }, async t => {

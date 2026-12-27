@@ -1,7 +1,8 @@
-// Builds the admin screens for statistics, accounts, AI settings, prompts and logs.
+// Builds the admin screens for statistics, costs, accounts, AI settings, prompts and logs.
 import { t, setPreferences } from './i18n.js'
 import { account } from './session.js'
 import { setupStatistics } from './statistics.js'
+import { showCosts } from './costs.js'
 import { modelSettings } from './model-settings.js'
 
 function node(tag, text = '', className = '') {
@@ -398,7 +399,7 @@ function showLogs(panel, api, { events, limit }) {
 
 async function api(path, body) {
   const response = await account.request('./api/admin/' + path, {
-    cache: 'no-store', signal: AbortSignal.timeout(body && path === 'models' ? 45000 : 12000),
+    cache: 'no-store', signal: AbortSignal.timeout(path === 'costs' ? 25000 : body && path === 'models' ? 45000 : 12000),
     ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   })
   const data = await response.json()
@@ -463,6 +464,7 @@ export function setupAdmin() {
   root.insertBefore(tabs, stats)
   const views = [
     ['statistics', t('Stats', 'Stats', 'Statistik')],
+    ['costs', t('Costs', 'Coûts', 'Kosten'), (panel, api, data) => showCosts(panel, api, data, taskName)],
     ['accounts', t('Accounts', 'Comptes', 'Konten'), accountManager],
     ['models', t('Models', 'Modèles', 'Modelle'), modelEditor],
     ['prompts', t('Prompts', 'Prompts', 'Prompts'), showPrompts],

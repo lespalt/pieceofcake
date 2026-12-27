@@ -20,6 +20,10 @@ if (in_array($action, ['text','translate','cover','invalid-recipe','search'], tr
     recipe($home, 'secret', $input, static function ($key, $body, $cover, &$usage) {
         if ($cover) throw new RuntimeException('provider failure');
         $usage = ['input_tokens'=>20, 'output_tokens'=>5, 'other'=>'sensitive'];
+        if ($body['reasoning']['effort'] === 'low') {
+            $usage['model'] = 'gpt-4.1-2025-04-14';
+            $usage['input_tokens_details'] = ['cached_tokens'=>8];
+        }
         // A valid draft, but missing indexed rows for the translation path.
         return ['text'=>'{"name":"private recipe","ingredients":["private"],"steps":[],"note":""}'];
     });

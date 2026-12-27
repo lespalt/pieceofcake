@@ -103,6 +103,12 @@ test('PHP release passes syntax, adapter, public URL, kitchen and quota checks o
   run('tests/hosting.php', temp)
 })
 
+test('hosted pricing covers reviewed models, cache and image splits, and unknown charges', { skip: !available }, t => {
+  const { temp, dist } = sample(t)
+  for (const [file, text] of Object.entries(pack(dist).code)) writeFileSync(join(temp, file), text)
+  execFileSync(php, [...flags, 'tests/pricing.php', temp], { encoding: 'utf8' })
+})
+
 test('hosted statistics count validated events and final recipe outcomes without retaining content', { skip: !available }, t => {
   const { temp, dist } = sample(t)
   for (const [file, text] of Object.entries(pack(dist).code)) writeFileSync(join(temp, file), text)
@@ -139,6 +145,7 @@ test('hosted statistics count validated events and final recipe outcomes without
 
   const stats = snapshot()
   assert.equal(stats.since, since)
+  assert.deepEqual(stats.days[date(89)], { visits: 1 })
   assert.deepEqual(stats.quota, { used: 3, limit: 25 })
   const day = stats.days[stats.today]
   assert.deepEqual(day.views, { groceries: 2, recipe: 1 })
@@ -148,6 +155,18 @@ test('hosted statistics count validated events and final recipe outcomes without
     assert.ok(Number.isInteger(ms) && ms >= 0)
     assert.deepEqual(counters, { ok, failed: 1 - ok, reported, input: 20 * reported, output: 5 * reported })
   }
+  const costs = Object.fromEntries(Object.values(day.costs).map(row => [row.task, row]))
+  assert.equal(costs.text.model, 'gpt-4.1-2025-04-14')
+  assert.equal(costs.text.effort, 'low')
+  assert.equal(costs.text.cached, 8)
+  assert.equal(costs.text.usd, 0.000068)
+  assert.equal(costs.translate.model, 'gpt-6-luna')
+  assert.equal(costs.translate.effort, 'medium')
+  assert.equal(costs.translate.usd, 0.0000045, 'failed validation still used billed tokens')
+  assert.equal(costs.cover.quality, 'low')
+  assert.equal(costs.cover.calls, 1)
+  assert.equal(costs.cover.priced, 0, 'a missing usage report is an unknown charge')
+  assert.equal(costs.cover.reported, 0)
   const quota = join(temp, 'usage')
   writeFileSync(quota, JSON.stringify({ window: stats.today, count: 25 }))
   assert.equal(run('search'), '400')
@@ -155,6 +174,7 @@ test('hosted statistics count validated events and final recipe outcomes without
   const after = snapshot().days[stats.today]
   assert.equal(after.blocked, 1)
   assert.deepEqual(after.ai, day.ai)
+  assert.deepEqual(after.costs, day.costs)
   writeFileSync(quota, JSON.stringify({ window: date(1), count: 25 }))
   assert.equal(snapshot().quota.used, 0)
   writeFileSync(quota, 'malformed')
