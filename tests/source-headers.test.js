@@ -9,6 +9,7 @@ const code = /^(?:\/\/\s*\S|\/\*+\s*[^*\s/])/
 const markup = /^(?:<!doctype html>\s*)?<!--\s*[^\s-]/i
 const headers = new Map([
   ['.js', code], ['.mjs', code], ['.cjs', code], ['.ts', code],
+  ['.sh', /^#\s*\S/], ['.yml', /^#\s*\S/], ['.yaml', /^#\s*\S/],
   ['.css', /^\/\*+\s*[^*\s/]/], ['.html', markup], ['.svg', markup],
   ['.php', /^<\?php\s+(?:\/\/\s*\S|\/\*+\s*[^*\s/]|#\s*\S)/],
   ['backend/htaccess', /^#\s*\S/], ['.gitignore', /^#\s*\S/], ['.gitattributes', /^#\s*\S/]
